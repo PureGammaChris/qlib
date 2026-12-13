@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   release:
+    if: github.repository == 'microsoft/qlib'
     runs-on: ubuntu-latest
     outputs:
       release_created: ${{ steps.release_please.outputs.release_created }}

@@ -12,6 +12,12 @@ lockfile. The workflows run `pip check` and always print installed versions for
 future diagnosis. They retain all 25 OS/Python combinations per workflow and
 disable matrix fail-fast so that one failure does not hide the others.
 
+Each workflow tests Python 3.8 through 3.12 on the GitHub-hosted macOS 15
+and macOS 26 Arm64 images. Keep the two [runner labels](https://github.com/actions/runner-images#available-images)
+explicit so a change to `macos-latest` cannot silently duplicate coverage.
+Use `runner.os` for macOS-specific steps so both images prepare LightGBM
+and use the thread limits in the regular pytest suite.
+
 Each job creates a virtual environment under `RUNNER_TEMP` immediately after
 Python setup and exports its executable directory through `GITHUB_PATH` for
 subsequent steps (including Bash retry steps). This excludes runner-preinstalled

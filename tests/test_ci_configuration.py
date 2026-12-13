@@ -106,7 +106,7 @@ class TestCIConfiguration(unittest.TestCase):
                 matrix = job["strategy"]["matrix"]
                 self.assertEqual(set(matrix["python-version"]), {"3.8", "3.9", "3.10", "3.11", "3.12"})
                 self.assertEqual(
-                    set(matrix["os"]), {"windows-latest", "ubuntu-24.04", "ubuntu-22.04", "macos-14", "macos-15"}
+                    set(matrix["os"]), {"windows-latest", "ubuntu-24.04", "ubuntu-22.04", "macos-15", "macos-26"}
                 )
                 self.assertNotIn("exclude", matrix)
                 self.assertNotIn("continue-on-error", job)
@@ -180,7 +180,7 @@ class TestCIConfiguration(unittest.TestCase):
                 preparation = [step for step in steps if step["name"] == "Install Lightgbm for MacOS"]
                 self.assertEqual(len(preparation), 1)
                 preparation = preparation[0]
-                self.assertEqual(preparation["if"], "${{ matrix.os == 'macos-14' || matrix.os == 'macos-15' }}")
+                self.assertEqual(preparation["if"], "${{ runner.os == 'macOS' }}")
                 self.assertIn("brew install libomp", preparation["run"])
                 consumers = []
                 for step in steps:
@@ -199,6 +199,14 @@ class TestCIConfiguration(unittest.TestCase):
                 self.assertTrue(consumers)
                 for step in consumers:
                     self.assertLess(steps.index(preparation), steps.index(step), step["name"])
+
+    def test_regular_pytest_uses_thread_limits_on_all_macos_runners(self):
+        steps = self.workflows["test_qlib_from_source.yml"]["jobs"]["build"]["steps"]
+        macos = next(step for step in steps if step["name"] == "Unit tests with Pytest (MacOS)")
+        other = next(step for step in steps if step["name"] == "Unit tests with Pytest (Ubuntu and Windows)")
+        self.assertEqual(macos["if"], "${{ runner.os == 'macOS' }}")
+        self.assertEqual(other["if"], "${{ runner.os != 'macOS' }}")
+        self.assertIn("export OMP_NUM_THREADS=1", macos["with"]["command"])
 
     def test_source_test_runtime_retains_torch_and_numerical_bounds(self):
         requirements = {
